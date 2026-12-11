@@ -21,6 +21,10 @@ public class IRIManager {
     private final List<String> sortedUrlNamespaces = new ArrayList<>();
     private int NAMESPACECOUNTER = 0;
     private static N2OLog logger = N2OLog.getInstance();
+    // These warnings are about a namespace, not an entity: log them once per namespace
+    // instead of once per entity (they were most of the log on large inputs).
+    private final Set<String> namespacesWarnedIllegal = new HashSet<>();
+    private final Set<String> namespacesWarnedDigitShortForm = new HashSet<>();
 
     public IRIManager() {
         addPrefixNamespacePair(N2OStatic.NEO4J_UNMAPPED_PROPERTY_PREFIX_URI, "n2oc");
@@ -60,7 +64,9 @@ public class IRIManager {
         // In this case we go the other way, extract a shortform (which will look for the suffix after the last /), and
         // determine a "namespace" by saying: the namespace is whatever is left when you remove the shortform.
         if(ns.equals(iris)) {
-            logger.info("A namespace does not have a legal namespace (which has implications for the shape of the short form): "+ns+ ". You could provide an entry in the curie map to help decide the proper namespace.");
+            if (namespacesWarnedIllegal.add(ns)) {
+                logger.info("A namespace does not have a legal namespace (which has implications for the shape of the short form): "+ns+ ". You could provide an entry in the curie map to help decide the proper namespace. (Logged once per namespace.)");
+            }
         }
 
         if (namespacePrefixMap.containsKey(ns)) {
@@ -174,7 +180,9 @@ public class IRIManager {
             short_form = prefix+"_"+short_form;
         } else if(Character.isDigit(short_form.charAt(0))) {
             short_form = prefix+"_"+short_form;
-            logger.info("A short_form (" + namespace + ") starts with a digit: " + short_form);
+            if (namespacesWarnedDigitShortForm.add(namespace)) {
+                logger.info("A short_form (" + namespace + ") starts with a digit: " + short_form + " (logged once per namespace; the prefix is prepended to all such short_forms)");
+            }
         }
         return short_form;
     }
