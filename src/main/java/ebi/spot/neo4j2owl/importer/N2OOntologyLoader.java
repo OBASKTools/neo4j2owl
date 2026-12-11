@@ -84,10 +84,13 @@ public class N2OOntologyLoader {
 			log.log("Reasoning disabled.");
 		}
 
+		computeFilteroutViews();
+
+		Set<OWLEntity> signature = new HashSet<>(o.getSignature(Imports.INCLUDED));
 		log.log("Extracting signature");
-		extractSignature(o, result);
+		extractSignature(o, result, signature);
 		log.log("Extracting annotations to literals");
-		indexIndividualAnnotationsToEntities(o);
+		indexIndividualAnnotationsToEntities(o, signature);
 		log.log("Extracting subclass relations");
 		addSubclassRelations(o, r);
 		log.log("Extracting class assertions");
@@ -163,10 +166,34 @@ public class N2OOntologyLoader {
 		}
 	}
 
+	// Typed views of filterout, computed once after filterout is fully populated.
+	private Set<OWLClass> filteroutClasses;
+	private Set<OWLNamedIndividual> filteroutIndividuals;
+
+	private void computeFilteroutViews() {
+		filteroutClasses = filterout.stream().filter(OWLEntity::isOWLClass).map(OWLEntity::asOWLClass)
+				.collect(Collectors.toSet());
+		filteroutIndividuals = filterout.stream().filter(OWLEntity::isOWLNamedIndividual)
+				.map(OWLEntity::asOWLNamedIndividual).collect(Collectors.toSet());
+	}
+
+	private Set<OWLClass> filteredOutClasses() {
+		if (filteroutClasses == null) {
+			computeFilteroutViews();
+		}
+		return filteroutClasses;
+	}
+
+	private Set<OWLNamedIndividual> filteredOutIndividuals() {
+		if (filteroutIndividuals == null) {
+			computeFilteroutViews();
+		}
+		return filteroutIndividuals;
+	}
+
 	public Set<OWLNamedIndividual> getInstances(OWLReasoner r, OWLClassExpression e) {
 		Set<OWLNamedIndividual> instances = new HashSet<>(r.getInstances(e, false).getFlattened());
-		instances.removeAll(filterout.stream().filter(OWLEntity::isOWLNamedIndividual)
-				.map(OWLEntity::asOWLNamedIndividual).collect(Collectors.toSet()));
+		instances.removeAll(filteredOutIndividuals());
 		return instances;
 	}
 
@@ -206,8 +233,7 @@ public class N2OOntologyLoader {
 			boolean excludeEquivalentClasses) {
 		Set<OWLClass> subclasses = new HashSet<>(r.getSubClasses(e, direct).getFlattened());
 		subclasses.addAll(r.getEquivalentClasses(e).getEntities());
-		subclasses.removeAll(filterout.stream().filter(OWLEntity::isOWLClass).map(OWLEntity::asOWLClass)
-				.collect(Collectors.toSet()));
+		subclasses.removeAll(filteredOutClasses());
 		if (excludeEquivalentClasses && e.isClassExpressionLiteral()) {
 			subclasses.remove(e.asOWLClass());
 		}
@@ -338,8 +364,7 @@ public class N2OOntologyLoader {
 	 * @param o      Ontology from which the signature is extracted
 	 * @param result result object to take care of gathering some statistics
 	 */
-	private void extractSignature(OWLOntology o, N2OImportResult result) {
-		Set<OWLEntity> entities = new HashSet<>(o.getSignature(Imports.INCLUDED));
+	private void extractSignature(OWLOntology o, N2OImportResult result, Set<OWLEntity> entities) {
 		int i = 0;
 		for (OWLEntity e : entities) {
 			i++;
@@ -417,7 +442,7 @@ public class N2OOntologyLoader {
 		if (value.toString().contains(N2OStatic.ANNOTATION_DELIMITER)) {
 			System.err.println("Warning: annotation value " + value + " contains delimiter sequence "
 					+ N2OStatic.ANNOTATION_DELIMITER + " which will not be preserved!");
-			value = value.toString().replaceAll(N2OStatic.ANNOTATION_DELIMITER_ESCAPED,
+			value = value.toString().replace(N2OStatic.ANNOTATION_DELIMITER,
 					"|Content removed during Neo4J Import|");
 		}
 		return value;
@@ -438,7 +463,7 @@ public class N2OOntologyLoader {
 			Set<Object> values = new HashSet<>();
 			for (Object ov : axAnnos.get(axAnnosRel)) {
 				if (ov instanceof String) {
-					ov = ov.toString().replaceAll(N2OStatic.ANNOTATION_DELIMITER_ESCAPED,
+					ov = ov.toString().replace(N2OStatic.ANNOTATION_DELIMITER,
 							"|Content removed during Neo4J Import|");
 				}
 				values.add(ov);
@@ -463,8 +488,7 @@ public class N2OOntologyLoader {
 	/**
 	 * @param o Ontology whose signature is indexed
 	 */
-	private void indexIndividualAnnotationsToEntities(OWLOntology o) {
-		Set<OWLEntity> entities = new HashSet<>(o.getSignature(Imports.INCLUDED));
+	private void indexIndividualAnnotationsToEntities(OWLOntology o, Set<OWLEntity> entities) {
 		for (OWLEntity e : entities) {
 			// Map<String, Object> props = new HashMap<>();
 			Collection<OWLAnnotationAssertionAxiom> annos = EntitySearcher.getAnnotationAssertionAxioms(e, o);

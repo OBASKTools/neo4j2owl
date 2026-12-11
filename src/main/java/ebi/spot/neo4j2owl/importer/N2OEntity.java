@@ -25,14 +25,14 @@ public class N2OEntity {
 
     N2OEntity(OWLEntity e, OWLOntology o, IRIManager curies) {
         iri = e.getIRI().toString();
-        safe_label = curies.getSafeLabel(e,o);
         label = curies.getLabel(e,o);
+        safe_label = curies.safeLabelFromLabel(label);
         types = new HashSet<>();
         types.add(N2OStatic.getNeoType(e));
         if(N2OConfig.getInstance().isAddPropertyLabel() && N2OStatic.isPropertyType(e)) {
             types.add(N2OStatic.NODETYPE_PROPERTY);
         }
-        qualified_safe_label = curies.getQualifiedSafeLabel(e,o);
+        qualified_safe_label = curies.qualifiedSafeLabelFromSafeLabel(e, safe_label);
         short_form = curies.getShortForm(e.getIRI());
         curie = curies.getCurie(e);
         entity = e;

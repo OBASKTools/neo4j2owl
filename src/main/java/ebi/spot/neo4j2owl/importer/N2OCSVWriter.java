@@ -265,8 +265,8 @@ public class N2OCSVWriter {
                 //val = val.replaceAll("(?<![\\\\])[\"]","\"\"");
                 //val = val.replaceAll("[\\\\]+[\"]","\\\\\\\\\"\"");
 
-                val = val.replaceAll("[\"]","\"\"");
-                val = val.replaceAll("[\\\\]","\\\\\\\\");
+                val = val.replace("\"","\"\"");
+                val = val.replace("\\","\\\\");
                 /*
                 if(!orig.equals(val)) {
                     System.out.println("**************");

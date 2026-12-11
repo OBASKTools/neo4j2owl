@@ -3,6 +3,10 @@ package ebi.spot.neo4j2owl;
 import org.semanticweb.owlapi.apibinding.OWLManager;
 import org.semanticweb.owlapi.model.*;
 
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+
 public class N2OStatic {
     private static OWLDataFactory df = OWLManager.getOWLDataFactory();
     public static final String OBONS = "http://purl.obolibrary.org/obo/";
@@ -63,12 +67,22 @@ public class N2OStatic {
         return false;
     }
 
+    private static final Set<String> BUILTIN_PROPERTY_NAMES = new HashSet<>(Arrays.asList(
+            ATT_LABEL, ATT_SAFE_LABEL, ATT_QUALIFIED_SAFE_LABEL, ATT_CURIE, ATT_SHORT_FORM, ATT_IRI, ATT_NODE_TYPE));
+
+    private static final Set<OWLEntity> BUILTIN_PROPERTIES = new HashSet<>();
+    static {
+        for (String name : BUILTIN_PROPERTY_NAMES) {
+            BUILTIN_PROPERTIES.add(abp(name));
+        }
+    }
+
     public static boolean isN2OBuiltInProperty(String property) {
-        return property.equals(ATT_LABEL) || property.equals(ATT_SAFE_LABEL) || property.equals(ATT_QUALIFIED_SAFE_LABEL) || property.equals(ATT_CURIE) || property.equals(ATT_SHORT_FORM) || property.equals(ATT_IRI) || property.equals(ATT_NODE_TYPE);
+        return BUILTIN_PROPERTY_NAMES.contains(property);
     }
 
     public static boolean isN2OBuiltInProperty(OWLEntity property) {
-        return property.equals(abp(ATT_LABEL)) || property.equals(abp(ATT_SAFE_LABEL)) || property.equals(abp(ATT_QUALIFIED_SAFE_LABEL)) || property.equals(abp(ATT_CURIE)) || property.equals(abp(ATT_SHORT_FORM)) || property.equals(abp(ATT_IRI)) || property.equals(abp(ATT_NODE_TYPE));
+        return BUILTIN_PROPERTIES.contains(property);
     }
 
     private static OWLEntity abp(String s) {
