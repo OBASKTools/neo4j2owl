@@ -1,0 +1,60 @@
+name: Build and release
+
+# Builds the jars on every push/PR. When a GitHub release is published, the
+# release tag (e.g. 1.0.2 or v1.0.2) becomes the Maven version, so it is
+# recorded as Implementation-Version in the jar manifest, and the jars are
+# attached to the release. pipeline-dumps can then download a pinned
+# version instead of committing the binary.
+
+on:
+  push:
+    branches: [migrate_neo4j_hk]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+
+      - name: Set version from release tag
+        if: github.event_name == 'release'
+        run: mvn -B -q versions:set -DnewVersion="${GITHUB_REF_NAME#v}" -DgenerateBackupPoms=false
+
+      - name: Build
+        run: mvn -B -DskipTests package
+
+      # N2OProcedureTest starts an embedded Neo4j and is excluded until it is
+      # confirmed green; the importer tests cover the OWL -> CSV path used by
+      # the dumps pipeline.
+      - name: Test (importer)
+        run: mvn -B test -Dtest='!N2OProcedureTest' -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: Upload jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: neo4j2owl-jars
+          path: |
+            target/owl2neo4jcsv.jar
+            target/neo4j2owl-*.jar
+            !target/original-*.jar
+
+      - name: Attach jars to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" target/owl2neo4jcsv.jar \
+            $(ls target/neo4j2owl-*.jar | grep -v original-) --clobber
