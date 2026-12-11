@@ -13,6 +13,8 @@ import java.util.regex.Pattern;
 
 public class IRIManager {
 
+    private static final Pattern NON_SAFE_CHARS = Pattern.compile("[^0-9a-zA-Z_]");
+    private static final Pattern NON_SAFE_CHARS_LABEL = Pattern.compile("[^A-Za-z0-9_]");
     private final Pattern p = Pattern.compile("[a-zA-Z]+[_]+[0-9]+");
     private final Map<String,String> prefixNamespaceMap = new HashMap<>();
     private final Map<String,String> namespacePrefixMap = new HashMap<>();
@@ -47,7 +49,7 @@ public class IRIManager {
             if(namespacePrefixMap.containsKey(obons)) {
                 return obons;
             }
-            String prefix = obopre.replaceAll(N2OStatic.OBONS,"");
+            String prefix = obopre.replace(N2OStatic.OBONS,"");
             addPrefixNamespacePair(obons,prefix);
             return obons;
         }
@@ -90,7 +92,7 @@ public class IRIManager {
 
     private boolean isOBOesque(String iri) {
         if(iri.startsWith(N2OStatic.OBONS)) {
-            String remain = iri.replaceAll(N2OStatic.OBONS,"");
+            String remain = iri.replace(N2OStatic.OBONS,"");
             return p.matcher(remain).matches();
         }
         return false;
@@ -118,9 +120,9 @@ public class IRIManager {
         String iri = e.getIRI().toString();
         String namespace = getUrlNamespace(e.getIRI());
         String prefix = namespacePrefixMap.get(namespace);
-        String short_form = iri.replaceAll(namespace,"").replaceAll("[^0-9a-zA-Z_]", "_");
+        String short_form = NON_SAFE_CHARS.matcher(iri.replace(namespace,"")).replaceAll("_");
         if(short_form.isEmpty()) {
-            short_form = iri.replaceAll("[^0-9a-zA-Z_]", "_");
+            short_form = NON_SAFE_CHARS.matcher(iri).replaceAll("_");
         }
         return prefix+":" +short_form;
     }
@@ -135,14 +137,19 @@ public class IRIManager {
         }
         String shortform = getShortForm(e.getIRI());
         if(shortform==null||shortform.isEmpty()) {
-            return e.getIRI().toString().replaceAll("[^A-Za-z0-9_]","_");
+            return NON_SAFE_CHARS_LABEL.matcher(e.getIRI().toString()).replaceAll("_");
         } else {
             return shortform;
         }
     }
 
     String getSafeLabel(OWLEntity e, OWLOntology o) {
-        String label = getLabel(e,o).trim();
+        return safeLabelFromLabel(getLabel(e,o));
+    }
+
+    // As getSafeLabel, but for a label already resolved via getLabel.
+    String safeLabelFromLabel(String rawLabel) {
+        String label = rawLabel.trim();
         return label.chars().collect(StringBuilder::new, (sb, c) -> sb.append(encode(c)), StringBuilder::append).toString();
     }
 
@@ -150,13 +157,18 @@ public class IRIManager {
         return getSafeLabel(e,o)+"_"+ getPrefix(e.getIRI());
     }
 
+    // As getQualifiedSafeLabel, but from an already-computed safe label.
+    String qualifiedSafeLabelFromSafeLabel(OWLEntity e, String safeLabel) {
+        return safeLabel+"_"+ getPrefix(e.getIRI());
+    }
+
     String getShortForm(IRI e) {
         String iri = e.toString();
         String namespace = getUrlNamespace(e);
         String prefix = namespacePrefixMap.get(namespace);
-        String short_form = iri.replaceAll(namespace,"").replaceAll("[^0-9a-zA-Z_]", "_");
+        String short_form = NON_SAFE_CHARS.matcher(iri.replace(namespace,"")).replaceAll("_");
         if (short_form.isEmpty()){
-            short_form = iri.replaceAll("[^0-9a-zA-Z_]", "_");
+            short_form = NON_SAFE_CHARS.matcher(iri).replaceAll("_");
         }
         if(namespace.endsWith(prefix+"_")) {
             short_form = prefix+"_"+short_form;
