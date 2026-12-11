@@ -194,6 +194,8 @@
 							<archive>
 								<manifest>
 									<mainClass>ebi.spot.neo4j2owl.importer.N2OImporterRunner</mainClass>
+									<!-- Records the project version (set from the release tag in CI) as Implementation-Version -->
+									<addDefaultImplementationEntries>true</addDefaultImplementationEntries>
 								</manifest>
 							</archive>
 							<finalName>owl2neo4jcsv</finalName>
