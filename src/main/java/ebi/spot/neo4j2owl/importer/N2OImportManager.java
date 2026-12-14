@@ -58,17 +58,14 @@ public class N2OImportManager {
         }
     }
 
-    void updateRelation(N2OEntity start, N2OEntity end, Map<String,Object> rel_data) {
-
-        N2OOWLRelationship rel = new N2OOWLRelationship(start.getEntity(), end.getEntity(), rel_data.get("id").toString());
-        if (!relationship_properties.containsKey(rel)) {
-            relationship_properties.put(rel, new HashMap<>());
-        }
-        for(String k:rel_data.keySet()) {
-            if (!k.equals("id")) {
-                relationship_properties.get(rel).put(k,rel_data.get(k));
-            }
-        }
+    /**
+     * @param type  the relationship type. Kept apart from the properties so that no property
+     *              (e.g. an oboInOwl:id axiom annotation, whose safe label is "id") can replace it.
+     * @param props the relationship properties
+     */
+    void updateRelation(N2OEntity start, N2OEntity end, String type, Map<String,Object> props) {
+        N2OOWLRelationship rel = new N2OOWLRelationship(start.getEntity(), end.getEntity(), type);
+        relationship_properties.computeIfAbsent(rel, k -> new HashMap<>()).putAll(props);
     }
 
     Optional<N2OEntity> getNode(OWLEntity e) {

@@ -84,15 +84,23 @@ public class N2OCSVWriter {
                     : uncomposedAccumulateSetClauses("cl","r",manager.getHeadersForRelationships(type));
 
                 cypher += "MATCH (s:Entity { iri: cl.start}),(e:Entity { iri: cl.end})\n" +
-                        relVerb + " (s)-[r:" + type + "]->(e) " + setClause;
+                        relVerb + " (s)-[r:" + quoteName(type) + "]->(e) " + setClause;
                 break;
             case NODES:
-                cypher+= "MERGE (n:Entity { iri: cl.iri }) " + uncomposedSetClauses("cl", "n", manager.getHeadersForNodes(type)) + " SET n :" + type;
+                cypher+= "MERGE (n:Entity { iri: cl.iri }) " + uncomposedSetClauses("cl", "n", manager.getHeadersForNodes(type)) + " SET n :" + quoteName(type);
                 break;
             default:
                 throw new IllegalStateException("Unexpected value: " + csv_type);
         }
         return cypher;
+    }
+
+    /**
+     * Backtick-quotes a relationship type or node label for Cypher, so names containing
+     * characters such as ':' or '-' (e.g. GOTAX:0010073) do not break the query.
+     */
+    static String quoteName(String name) {
+        return "`" + name.replace("`", "``") + "`";
     }
 
     private String computeDatatype(String h) {
