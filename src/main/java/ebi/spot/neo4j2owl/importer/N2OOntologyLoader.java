@@ -535,12 +535,10 @@ public class N2OOntologyLoader {
 			for (OWLClass sub : getSubClasses(o, r, e, true, true)) {
 
 				// System.out.println(e+" sub: "+sub);
-				Map<String, Object> props = new HashMap<>();
-				props.put("id", N2OStatic.RELTYPE_SUBCLASSOF);
 				Optional<N2OEntity> n2OEntitySub = manager.getNode(sub);
 				Optional<N2OEntity> n2OEntity = manager.getNode(e);
 				if (n2OEntitySub.isPresent() && n2OEntity.isPresent()) {
-					updateRelationship(n2OEntitySub.get(), n2OEntity.get(), props);
+					updateRelationship(n2OEntitySub.get(), n2OEntity.get(), N2OStatic.RELTYPE_SUBCLASSOF, new HashMap<>());
 				}
 
 			}
@@ -557,13 +555,11 @@ public class N2OOntologyLoader {
 				if (filterout.contains(type)) {
 					continue;
 				}
-				Map<String, Object> props = new HashMap<>();
-				props.put("id", N2OStatic.RELTYPE_INSTANCEOF);
 
 				Optional<N2OEntity> n2OEntityType = manager.getNode(type);
 				Optional<N2OEntity> n2OEntity = manager.getNode(e);
 				if (n2OEntityType.isPresent() && n2OEntity.isPresent()) {
-					updateRelationship(n2OEntity.get(), n2OEntityType.get(), props);
+					updateRelationship(n2OEntity.get(), n2OEntityType.get(), N2OStatic.RELTYPE_INSTANCEOF, new HashMap<>());
 				}
 			}
 		}
@@ -611,13 +607,14 @@ public class N2OOntologyLoader {
 			}
 
 			Map<String, Object> props = prepareRelationshipProperties(relationship);
-			updateRelationship(e, ec, props);
+			updateRelationship(e, ec, relationship.getRelationId(), props);
 		}
 	}
 
 	/**
 	 * @param relationship Relationship object whose properties are being processed
-	 * @return A map of all the properties, including the updated built-in ones.
+	 * @return A map of all the properties, including the updated built-in ones. The relationship
+	 *         type is not part of it: it is passed to updateRelationship separately.
 	 */
 	private Map<String, Object> prepareRelationshipProperties(N2ORelationship relationship) {
 		String rel = relationship.getRelationId();
@@ -628,7 +625,6 @@ public class N2OOntologyLoader {
 		props_rel.remove(N2OStatic.ATT_LABEL);
 		props_rel.remove(N2OStatic.ATT_NODE_TYPE);
 		props_rel.remove(N2OStatic.ATT_SHORT_FORM);
-		props.put("id", rel);
 		convertPropertyAnnotationValueMapToEntityPropertyMap(props, props_rel);
 		if (relEntity.isPresent()) {
 			props.put(N2OStatic.ATT_IRI, relEntity.get().getIri());
@@ -735,8 +731,8 @@ public class N2OOntologyLoader {
 		}
 	}
 
-	private void updateRelationship(N2OEntity start_neo, N2OEntity end_neo, Map<String, Object> rel) {
-		manager.updateRelation(start_neo, end_neo, rel);
+	private void updateRelationship(N2OEntity start_neo, N2OEntity end_neo, String type, Map<String, Object> props) {
+		manager.updateRelation(start_neo, end_neo, type, props);
 	}
 
 	public N2OImportManager getImportManager() {

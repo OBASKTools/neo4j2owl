@@ -56,7 +56,7 @@ class RelationshipImportModeTest {
     void defaultMergesAndAccumulatesProperties() throws Exception {
         String cypher = hasPartCypher("allow_entities_without_labels: true\n");
 
-        assertTrue(cypher.contains("MERGE (s)-[r:has_part]->(e)"), cypher);
+        assertTrue(cypher.contains("MERGE (s)-[r:`has_part`]->(e)"), cypher);
         assertFalse(cypher.contains("CREATE"), cypher);
         // Non-built-in properties are accumulated, so rows for the same edge do not overwrite each other.
         assertTrue(cypher.contains("SET r.cell_ratio = apoc.coll.toSet(coalesce(r.cell_ratio,[]) + [value IN split(cl.cell_ratio,\"~|~|~\")"), cypher);
@@ -69,7 +69,7 @@ class RelationshipImportModeTest {
     void createPerRowCreatesOneEdgePerRow() throws Exception {
         String cypher = hasPartCypher("allow_entities_without_labels: true\ncreate_relationship_per_row: true\n");
 
-        assertTrue(cypher.contains("CREATE (s)-[r:has_part]->(e)"), cypher);
+        assertTrue(cypher.contains("CREATE (s)-[r:`has_part`]->(e)"), cypher);
         assertFalse(cypher.contains("MERGE"), cypher);
         assertFalse(cypher.contains("apoc.coll.toSet"), cypher);
         assertTrue(cypher.contains("SET r.cell_ratio = [value IN split(cl.cell_ratio,\"~|~|~\")"), cypher);
@@ -79,7 +79,7 @@ class RelationshipImportModeTest {
     void nonBooleanValueKeepsDefault() throws Exception {
         String cypher = hasPartCypher("allow_entities_without_labels: true\ncreate_relationship_per_row: \"yes\"\n");
 
-        assertTrue(cypher.contains("MERGE (s)-[r:has_part]->(e)"), cypher);
+        assertTrue(cypher.contains("MERGE (s)-[r:`has_part`]->(e)"), cypher);
         assertTrue(cypher.contains("apoc.coll.toSet"), cypher);
     }
 
