@@ -14,12 +14,10 @@ public class N2OImportManager {
     private final Map<String, Set<String>> prop_columns = new HashMap<>();
     private final Map<String, Set<String>> node_columns = new HashMap<>();
     private final Map<OWLEntity, N2OEntity> nodeindex = new HashMap<>();
-    // IRI -> the entity registered for it in nodeindex. Lets typedEntity() avoid
-    // scanning the whole node index for every IRI-valued annotation.
+    // IRI -> the first entity registered for it in nodeindex. Lets typedEntity()
+    // avoid scanning the whole node index for every IRI-valued annotation. For a
+    // punned IRI (several entity types) this is the first one registered.
     private final Map<IRI, OWLEntity> iriIndex = new HashMap<>();
-    // IRIs registered under more than one entity type (punning). For these the
-    // original first-match-in-nodeindex scan is kept so the output is unchanged.
-    private final Set<IRI> punnedIris = new HashSet<>();
     private final Map<String,N2OEntity> qslEntityIndex = new HashMap<>();
     private final Map<N2OEntity,String> entityQSLIndex = new HashMap<>();
     private final Map<OWLEntity, Set<String>> nodeLabels = new HashMap<>();
@@ -82,10 +80,7 @@ public class N2OImportManager {
             N2OEntity created = new N2OEntity(e, o, curies);
             created.addLabels(getLabels(e));
             nodeindex.put(e, created);
-            OWLEntity previous = iriIndex.putIfAbsent(e.getIRI(), e);
-            if (previous != null && !previous.equals(e)) {
-                punnedIris.add(e.getIRI());
-            }
+            iriIndex.putIfAbsent(e.getIRI(), e);
             //nextavailableid++;
             //System.out.println(nodeindex.get(e));
         }
@@ -100,15 +95,10 @@ public class N2OImportManager {
 
 
     OWLEntity typedEntity(IRI iri, OWLOntology o) {
-        if (punnedIris.contains(iri)) {
-            // Rare: several entity types share this IRI. Keep the original
-            // first-match scan so which one is chosen does not change.
-            for (OWLEntity e : nodeindex.keySet()) {
-                if (e.getIRI().equals(iri)) {
-                    return e;
-                }
-            }
-        }
+        // A punned IRI resolves to the entity registered first. The old code scanned
+        // the whole node index for these, which made the annotation phase quadratic
+        // when many IRIs are punned. Which pun is chosen does not change the CSVs:
+        // relationships are written by IRI.
         OWLEntity indexed = iriIndex.get(iri);
         if (indexed != null) {
             return indexed;
