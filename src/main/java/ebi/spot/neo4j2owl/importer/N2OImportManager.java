@@ -31,20 +31,8 @@ public class N2OImportManager {
 
     public N2OImportManager(OWLOntology o, IRIManager curies) {
         this.curies = curies;
-        Map<String,OWLEntity> entityMap = prepareEntityMap(o);
-        parser.setOWLEntityChecker(new N2OEntityChecker(entityMap));
+        parser.setOWLEntityChecker(new N2OEntityChecker(o.getSignature(Imports.INCLUDED), curies::getCurie));
         this.o = o;
-    }
-
-    private Map<String, OWLEntity> prepareEntityMap(OWLOntology o) {
-        Map<String, OWLEntity> entityMap = new HashMap<>();
-        for(OWLEntity e:o.getSignature(Imports.INCLUDED)) {
-            String iri = e.getIRI().toString();
-            String curie = curies.getCurie(e);
-            entityMap.put(iri,e);
-            entityMap.put(curie,e);
-        }
-        return  entityMap;
     }
 
     void updateNode(OWLEntity entity, Map<String, Object> props) {
